@@ -1,438 +1,115 @@
-<html lang="en-us"><script src="https://pygame-web.github.io/cdn/0.9.3/pythons.js" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="vtx,snd,gui" async defer>#<!--
-
-print("""
-Loading web from web.apk
-    Pygbag Version : 0.9.3
-    Template Version : 0.9.3
-    Python  : 3.12
-    CDN URL : https://pygame-web.github.io/cdn/0.9.3/
-    Screen  : 1280x720
-    Title   : web
-    Folder  : web
-    Authors : pgw
-    SPDX-License-Identifier: cookiecutter.spdx
-
-""")
-
-import sys
-import asyncio
-import platform
-import json
-from pathlib import Path
-
-# do not rename
-async def custom_site():
-    import embed
-    platform.document.body.style.background = "#7f7f7f"
-
-    platform.window.transfer.hidden = true
-    platform.window.canvas.style.visibility = "visible"
-
-
-    bundle = "web"
-
-    # the C or js loader could do that but be explicit.
-    appdir = Path(f"/data/data/{bundle}") # /data/data/web
-    appdir.mkdir()
-
-
-    # unpack filesystem from compressed archive into work dir
-    if platform.window.location.host.find('.itch.zone')>0:
-        import zipfile
-        async with platform.fopen("web.apk", "rb") as archive:
-            with zipfile.ZipFile(archive) as zip_ref:
-                zip_ref.extractall(appdir.as_posix())
-    else:
-        import tarfile
-        async with platform.fopen("web.tar.gz", "rb") as archive:
-            tar = tarfile.open(fileobj=archive, mode="r:gz")
-            tar.extractall(path=appdir.as_posix(), filter='tar')
-            tar.close()
-
-    # preloader will change to work dir and prepend it to sys.path
-    platform.run_main(PyConfig, loaderhome= appdir / "assets", loadermain=None)
-
-
-    # wait preloading complete : that includes images and wasm compilation of bundled modules
-    while embed.counter()<0:
-        await asyncio.sleep(.1)
-
-    main = appdir / "assets" / "main.py"
-
-    # TODO: test for window.webkitAudioContext and block aio loop until gesture if accessing media manager play
-    # before a gesture is recorded ( touch or click )
-
-    # test/wait user media interaction
-    if not platform.window.MM.UME:
-
-        # now that apk is mounted we have access to font cache
-        # but we need to fill __file__ that is not yet set
-        __import__(__name__).__file__ = main
-
-        # now make a prompt
-        msg  = "Ready to start ! Please click/touch page"
-        platform.window.infobox.innerText = msg
-        print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
-
-        while not platform.window.MM.UME:
-            await asyncio.sleep(.1)
-
-    # start async top level machinery if not started and add a console in any case if requested.
-    await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
-
-    # now that apk is mounted we have access to font cache
-    # but we need to fill __file__/__name__ that are not yet set
-    __import__(__name__).__file__ = main
-
-
-    def ui_callback(pkg):
-        platform.window.infobox.innerText = f"installing {pkg}"
-
-    await shell.source(main, callback=ui_callback)
-
-    # if you don't reach that step
-    # your main.py has an infinite sync loop somewhere !
-
-    platform.window.infobox.style.display = "none"
-    platform.window.config.gui_divider = 1
-    platform.window.window_resize()
-    print("default.tmpl: done")
-
-    shell.interactive()
-
-asyncio.run( custom_site() )
-
-
-
-
-
-
-
-
-
-
-
-
-# BEGIN BLOCK
-#
-# now this is the html part you can (and should) customize
-# It is not mandatory : pygame-script when it reads the first line (also called
-# shebang ) of above code create absolute minimal widget set
-# required for running with default rules
-#
-# do not alter that comment block it is separating python code from html code
-# =============================================================================
-# --></script><head><!--
-//=============================================================================
-//
-//
-//
-//
-//
-//
-//
-
-    {%- if cookiecutter.comment != "" -%}
-{{cookiecutter.comment}}
-    {% endif %}
-
---><script type="application/javascript">
-// END BLOCK
-
-
-
-// this dict is available under PyConfig.config from __main__
-
-config = {
-    xtermjs : "1" ,
-    _sdl2 : "canvas",
-    user_canvas : 0,
-    user_canvas_managed : 0,
-    gui_divider : 2,
-    ume_block : 1,
-    can_close : 0,
-    archive : "web",
-    gui_debug : 2,
-    cdn : "https://pygame-web.github.io/cdn/0.9.3/",
-    autorun : 0,
-    PYBUILD : "3.12",
-    fb_ar   :  1.77,
-    fb_width : "1280",
-    fb_height : "720"
-}
-
-function show_infobox() {
-    infobox.style.display = "block";
-
-    // Measure box
-    const w = infobox.offsetWidth;
-    const h = infobox.offsetHeight;
-
-    // Center in viewport
-    const left = (window.innerWidth - w) / 2;
-    const top = (window.innerHeight - h) / 2;
-
-    infobox.style.left = left + "px";
-    infobox.style.top = top + "px";
-}
-
-</script>
-
-    <title>web</title>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="viewport" content="height=device-height, initial-scale=1.0">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes"/>
-
-
-    <link rel="icon" type="image/png" href="favicon.png" sizes="16x16">
-
-    <style>
-        #status {
-            display: inline-block;
-            vertical-align: top;
-            margin-top: 20px;
-            margin-left: 30px;
-            font-weight: bold;
-            color: rgb(120, 120, 120);
-        }
-
-        #progress {
-            height: 20px;
-            width: 300px;
-        }
-
-        #infobox {
-            position: fixed; /* center relative to viewport */
-            background: green;
-            color: blue;
-            font-weight: bold;
-            padding: 12px 24px;
- /*           display: none; */
-            z-index: 999999;
-        }
-        div.emscripten { text-align: center; }
-        div.emscripten_border { border: 1px solid black; }
-        div.thick_border { border: 4px solid black; }
-
-        /* the canvas *must not* have any border or padding, or mouse coords will be wrong */
-        /* average size of droid screen 470dp x 320dp  */
-        canvas.emscripten {
-            border: 0px none;
-            background-color: transparent;
-            width: 100%;
-            height: 100%;
-            z-index: 5;
-
-            padding: 0;
-            margin: 0 auto;
-
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            right: 0;
-        }
-
-        body {
-            font-family: arial;
-            margin: 0;
-            padding: none;
-            background-color:powderblue;
-        }
-
-        .topright{
-           position:absolute;
-           top:0px;
-           right:0px;
-        }
-
-        .bottomright {
-            position:absolute;
-            top: 40%;
-            right: 0px;
-        }
-
-        .center {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .trinfo{
-           position: relative;
-           right: 0px;
-           border: 1px solid black;
-        }
-
-        .framed{
-           position: relative;
-           top: 150px;
-           right: 10px;
-           border: 1px solid black;
-        }
-    </style>
-
-    <script>
-/*
-        if (navigator.serviceWorker)
-            navigator.serviceWorker.register("https://pygame-web.github.io/cdn/0.9.3/pygbag0.9.3.js")
-        else
-            console.warn("Service workers not supported")
-*/
-    </script>
-
-    <script src="https://pygame-web.github.io/cdn/0.9.3//browserfs.min.js"></script>
-
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arbolito de Navidad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido, festivo, íntimo
+   IDEA: la ventana de código del video, convertida en tarjeta navideña
+   PICTURE: árbol ASCII 3D que se arma solo, a pantalla completa
+   COLOUR and TYPE: noche negra, verde pino, rojo y oro; JetBrains Mono + Mountains of Christmas
+   LAYOUT: lienzo a pantalla completa, saludo abajo */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+.msg{position:fixed;left:0;right:0;top:max(16px,3vh);text-align:center;font:700 clamp(30px,6vw,56px)/1.05 "Mountains of Christmas",serif;color:#ffd84a;text-shadow:0 0 18px rgba(255,200,60,.45);opacity:0;transition:opacity 2s;pointer-events:none;padding:0 16px}
+.msg.on{opacity:1}
+.hint{position:fixed;bottom:12px;right:14px;font:13px/1.3 system-ui,sans-serif;color:#7a8a80;pointer-events:none}
+</style>
 </head>
-
 <body>
+<canvas id="c" aria-label="Árbol de Navidad animado hecho con caracteres"></canvas>
+<div class="msg" id="msg">¡Feliz Navidad!</div>
+<div class="hint">Tocá para repetir</div>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),msg=document.getElementById('msg');
+const RAMP=".:-=+*#%@";
+const HT=3.2,RT=1.35,YB=0.3;
+let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const U=(a,b)=>a+(b-a)*rnd();
+const N=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v)};
+const GREEN=[[30,150,50],[45,175,60],[70,195,80],[25,125,45]];
+const ORN=[[230,40,50],[240,190,50],[60,110,230],[240,120,180],[210,210,220]];
+const GIFT=[[[200,40,40],[240,200,60]],[[40,140,60],[230,60,60]],[[60,80,210],[240,200,60]],[[130,60,170],[240,220,120]],[[220,120,40],[60,150,230]],[[200,40,40],[250,250,250]]];
 
-    <div id="transfer" align=center>
-<!--        <div class="spinner" id='spinner'></div> -->
-        <div class="emscripten" id="status">Downloading...</div>
-        <div class="emscripten">
-            <progress value="0" max="100" id="progress"></progress>
-        </div>
-    </div>
+const P=[];// x,y,z,nx,ny,nz,r,g,b,t0,dur,ax,ay,az,drop,tw,ph
+function add(x,y,z,nx,ny,nz,c,t0,dur,a,drop=0,tw=0){P.push(x,y,z,nx,ny,nz,c[0],c[1],c[2],t0,dur,a[0],a[1],a[2],drop,tw,U(0,6.28))}
+const K=17;
+function rad(y){const h=Math.min(1,Math.max(0,(y-YB)/HT)),fr=(h*6)%1;return RT*(1-h)*(0.78+0.22*(1-fr))+0.02}
 
+// árbol
+for(let i=0;i<16000;i++){const y=YB+HT*(1-Math.sqrt(rnd())),a=U(0,6.2832),r=rad(y)*(0.7+0.3*Math.sqrt(rnd()))+N()*0.03;
+ add(r*Math.cos(a),y,r*Math.sin(a),Math.cos(a),0.45,Math.sin(a),GREEN[(rnd()*4)|0],U(0,0.4),3,[0,0,0])}
+for(let i=0;i<600;i++){const a=U(0,6.2832);add(0.16*Math.cos(a),U(0,YB+0.1),0.16*Math.sin(a),Math.cos(a),0,Math.sin(a),[110,70,40],0,2,[0,0,0])}
+// base nevada
+for(let i=0;i<5000;i++){const r=1.85*Math.sqrt(rnd()),a=U(0,6.2832);add(r*Math.cos(a),0.02+U(0,0.04),r*Math.sin(a),0,1,0,Math.floor(r*6)%2?[235,240,250]:[175,190,215],2.4+r*0.5,0.8,[0,0.02,0])}
+// estrella
+{const top=YB+HT+0.18,poly=[];for(let k=0;k<10;k++){const rr=k%2?0.13:0.3;poly.push([rr*Math.sin(k*Math.PI/5),rr*Math.cos(k*Math.PI/5)])}
+ const inside=(x,y)=>{let c=false;for(let i=0,j=9;i<10;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+ let n=0;while(n<1200){const x=U(-0.3,0.3),y=U(-0.3,0.3);if(!inside(x,y))continue;const z=U(-0.05,0.05);add(x,top+y,z,0,0,Math.sign(z)||1,[255,215,60],4.2,0.7,[0,top,0],0,0.6);n++}}
+// regalos
+{const G=[[25,1.40,[.36,.30,.36],.3],[80,1.25,[.30,.42,.30],-.4],[140,1.45,[.40,.28,.32],.5],[200,1.30,[.28,.24,.28],.2],[260,1.42,[.34,.36,.34],-.3],[320,1.35,[.26,.30,.40],.8]];
+ G.forEach(([deg,rd,sz,yaw],i)=>{const a=deg*Math.PI/180,[sx,sy,sz2]=sz.map(v=>v*1.35),at=[rd*Math.cos(a),0.05,rd*Math.sin(a)],c=Math.cos(yaw),s=Math.sin(yaw);
+  const F=[[[-sx/2,sy,-sz2/2],[sx,0,0],[0,0,sz2],[0,1,0]],[[sx/2,0,-sz2/2],[0,sy,0],[0,0,sz2],[1,0,0]],[[-sx/2,0,-sz2/2],[0,sy,0],[0,0,sz2],[-1,0,0]],[[-sx/2,0,sz2/2],[sx,0,0],[0,sy,0],[0,0,1]],[[-sx/2,0,-sz2/2],[sx,0,0],[0,sy,0],[0,0,-1]]];
+  for(const[o,u,v,n]of F){const nu=Math.floor(Math.hypot(...u)/0.03)+1,nv=Math.floor(Math.hypot(...v)/0.03)+1;
+   for(let p=0;p<nu;p++)for(let q=0;q<nv;q++){const s1=p/(nu-1),s2=q/(nv-1),x=o[0]+s1*u[0]+s2*v[0],y=o[1]+s1*u[1]+s2*v[1],z=o[2]+s1*u[2]+s2*v[2];
+    const rib=Math.abs(x)<0.035||Math.abs(z)<0.035;
+    add(x*c+z*s+at[0],y+at[1],-x*s+z*c+at[2],n[0]*c+n[2]*s,n[1],-n[0]*s+n[2]*c,GIFT[i][rib?1:0],4.6+0.25*i,0.6,[at[0],at[1]+sy/2,at[2]],1.5)}}})}
+// guirnalda
+{const ps=[];for(let i=0;i<3000;i++)ps.push(rnd());ps.sort((a,b)=>a-b);
+ for(const p of ps){const y=YB+HT*(0.88-0.8*p),a=p*6.2832*4.5,r=rad(y)+0.05,x=r*Math.cos(a)+N()*.025,yy=y+N()*.025,z=r*Math.sin(a)+N()*.025;
+  add(x,yy,z,Math.cos(a),0.3,Math.sin(a),[225,35,45],5.6+p*2.6,0.2,[x,yy,z])}}
+// bolitas
+for(let i=0;i<55;i++){const y=YB+HT*U(0.08,0.85),a=U(0,6.2832),r=rad(y)+0.03,c=[r*Math.cos(a),y,r*Math.sin(a)],rr=U(0.08,0.12);
+ for(let m=0;m<160;m++){let d=[N(),N(),N()];const l=Math.hypot(...d);d=d.map(v=>v/l);add(c[0]+d[0]*rr,c[1]+d[1]*rr,c[2]+d[2]*rr,d[0],d[1],d[2],ORN[i%5],8.3+i*0.07,0.35,c,0,0.35)}}
 
+const A=new Float32Array(P),NP=A.length/K;
+const SN=450,snow=new Float32Array(SN*4);for(let i=0;i<SN;i++){snow[i*4]=U(-3.5,3.5);snow[i*4+1]=U(0,5.5);snow[i*4+2]=U(-3.5,3.5);snow[i*4+3]=U(0.25,0.6)}
 
-    <canvas class="emscripten" id="canvas"
-width="1px"
-height="1px"
-    oncontextmenu="event.preventDefault()" tabindex=1>
-    </canvas>
+let W,H,cw,ch,cols,rows,zb,col,chr,dpr;
+const FS=11;
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.font=`700 ${FS}px "JetBrains Mono",Consolas,monospace`;cw=Math.ceil(ctx.measureText('@').width);ch=FS+1;cols=Math.ceil(W/cw);rows=Math.ceil(H/ch);
+ zb=new Float32Array(cols*rows);col=new Int32Array(cols*rows);chr=new Uint8Array(cols*rows)}
+addEventListener('resize',resize);resize();document.fonts&&document.fonts.ready.then(resize);
 
-    <canvas class="emscripten" id="canvas3d"
-width="1280px"
-height="720px"
-    oncontextmenu="event.preventDefault()" tabindex=1 hidden>
-    </canvas>
+let t=0,ang=0,last=performance.now();
+cv.addEventListener('click',()=>{t=0;msg.classList.remove('on')});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce)t=13;
+const phi=14*Math.PI/180,cp=Math.cos(phi),sp=Math.sin(phi),D=7,YC=1.95;
+let L=[-0.5,0.6,-0.7];{const l=Math.hypot(...L);L=L.map(v=>v/l)}
+const ease=x=>{x=Math.min(1,Math.max(0,x));return 1-(1-x)**3};
 
-    <div id="infobox">Loading, please wait ...</div>
-
-    <div id=html></div>
-
-    <div id=crt  class=bottomright >
-
-        <div id="system" hidden>
-            <div class="button-container">
-                <button id="aiostop" disabled>AIO ⏏︎</button>
-                <button id="aiopaused_true" disabled>AIO ■</button>
-                <button id="aiopaused_false" disabled>AIO ▶</button>
-                <button id="pygame_mixer_music_pause" disabled>Music ■</button>
-            </div>
-
-            <div class="button-container">
-                <div id=load_min>min</div>
-                <div id=load_avg>avg</div>
-                <div id=load_max>max</div>
-              <button id="load_rst" disabled>RESET</button>
-            </div>
-
-            <div id="level">(battery level unknown)</div>
-            <div id="stateBattery">(charging state unknown)</div>
-
-        </div>
-
-        <div id=box class="emscripten_border" hidden=true>
-
-            <div id="info" class="trinfo"></div>
-
-            <iframe id="iframe" class="framed" name="iframe"
-width="470px" height="90%"
-allowtransparency="true"
-style="z-index: 10;"
-style="background: #FFFFFF;"
-frameborder="1"
-                allowfullscreen="true"
-                webkitallowfullscreen="true"
-                msallowfullscreen="true"
-                mozallowfullscreen="true"
-                sandbox="allow-same-origin allow-top-navigation allow-scripts allow-pointer-lock"
-                allow="autoplay; fullscreen *; geolocation; microphone; camera; midi; monetization; xr-spatial-tracking; gamepad; gyroscope; accelerometer; xr; cross-origin-isolated"
-                src="https://pygame-web.github.io/cdn/0.9.3/empty.html"
-                scrolling="yes">
-            </iframe>
-        </div>
-
-    </div>
-
-
-    <div id="dlg" hidden>
-        <input type="file" id="dlg_multifile" multiple accept="image/*">
-        <label for="dlg_multifile">Select files</label>
-    </div>
-
-    <div id="pyconsole">
-        <div id="terminal" tabIndex=1 align="left"></div>
-    </div>
-
-    <script type="application/javascript">
-
-    globalThis.__canvas_resized = (self, ecw, ech) => {
-        console.warn("TODO: panda3d canvas monitor", self, ecw, ech)
-    }
-
-    async function custom_onload(debug_hidden) {
-        // this is called before anything python is loaded
-        // make your js customization here
-        console.log(__FILE__, "custom_onload")
-
-        pyconsole.hidden = debug_hidden
-        system.hidden = debug_hidden
-        transfer.hidden = debug_hidden
-        info.hidden = debug_hidden
-        box.hidden =  debug_hidden
-
-        show_infobox()
-    }
-
-    function custom_prerun(){
-        // no python main and no (MEMFS + VFS) yet.
-        console.log(__FILE__, "custom_prerun")
-
-    }
-
-    function custom_postrun(){
-        // python main and no VFS filesystem yet.
-        console.log(__FILE__, "custom_postrun")
-
-    }
-
-    function debug() {
-        // allow to gain access to dev tools from js console
-        // but only on desktop. difficult to reach when in iframe
-        python.config.debug = true
-        custom_onload(false)
-        Module.PyRun_SimpleString("shell.uptime()")
-        window_resize()
-    }
-
-    function info_inline(data){
-        document.getElementById("info").innerHTML = data
-    }
-
-    function info_online(url) {
-        // display info about current APK
-        fetch( url /*, options */)
-            .then((response) => response.text())
-            .then((html) => {
-                info_inline(html);
-        })
-        .catch((error) => {
-            console.warn(error);
-        });
-    }
-
-    function frame_online(url) {
-        window.frames["iframe"].location = url;
-    }
-
-    </script>
-
+function frame(now){
+ const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;if(!reduce)ang+=dt*0.45;
+ if(t>10)msg.classList.add('on');
+ const f=Math.min(H,W*1.25)*1.03,ca=Math.cos(ang),sa=Math.sin(ang);
+ zb.fill(1e9);
+ const plot=(x,y,z,nx,ny,nz,r,g,b,boost,isSnow)=>{
+  const x2=x*ca+z*sa,z2=-x*sa+z*ca,yy=y-YC,y3=yy*cp+z2*sp,z3=-yy*sp+z2*cp,zc=z3+D;if(zc<0.5)return;
+  const c=Math.floor((W/2+x2*f/zc)/cw),rw=Math.floor((H/2-y3*f/zc)/ch);if(c<0||c>=cols||rw<0||rw>=rows)return;
+  const id=rw*cols+c;if(zc>=zb[id])return;zb[id]=zc;
+  let br;if(isSnow)br=0.85;else{const n2x=nx*ca+nz*sa,n2z=-nx*sa+nz*ca,n3y=ny*cp+n2z*sp,n3z=-ny*sp+n2z*cp,nl=Math.hypot(n2x,n3y,n3z)+1e-9;
+   br=Math.min(1.3,Math.max(0.15,0.45+0.7*Math.max(0,(n2x*L[0]+n3y*L[1]+n3z*L[2])/nl)+boost))}
+  col[id]=(Math.min(255,r*br)<<16)|(Math.min(255,g*br)<<8)|Math.min(255,b*br);
+  chr[id]=isSnow?0:Math.min(RAMP.length-1,Math.floor(Math.min(br,1)*(RAMP.length-1)))};
+ for(let i=0;i<NP;i++){const o=i*K,t0=A[o+9];if(t<t0)continue;const e=ease((t-t0)/A[o+10]),ax=A[o+11],ay=A[o+12],az=A[o+13];
+  plot(ax+(A[o]-ax)*e,ay+(A[o+1]-ay)*e+A[o+14]*(1-e),az+(A[o+2]-az)*e,A[o+3],A[o+4],A[o+5],A[o+6],A[o+7],A[o+8],A[o+15]*Math.sin(t*4+A[o+16]),false)}
+ for(let i=0;i<SN;i++){const o=i*4;snow[o+1]-=snow[o+3]*dt;snow[o]+=0.08*Math.sin(t+snow[o+2])*dt;if(snow[o+1]<0)snow[o+1]+=5.5;
+  plot(snow[o],snow[o+1],snow[o+2],0,0,-1,230,235,245,0,true)}
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.textBaseline='top';
+ let lastC=-1;
+ for(let id=0;id<zb.length;id++){if(zb[id]===1e9)continue;const c=col[id];if(c!==lastC){ctx.fillStyle='#'+(c|0x1000000).toString(16).slice(1);lastC=c}
+  ctx.fillText(RAMP[chr[id]],(id%cols)*cw,Math.floor(id/cols)*ch)}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script>
 </body>
 </html>
